@@ -6,7 +6,7 @@
 
 使用 Node 22，执行 `npm ci`、`npm run verify`。该命令验证生成 SDK 的调用类型、目录和保存队列，构建独立站以及联邦容器，再用模拟身份服务加载构建后的真实容器并切换登录状态。
 
-启动本地 Nest 服务后运行 `npm run dev`。开发代理默认指向 http://127.0.0.1:3100 ，可通过 `NOTES_API` 指定其他本地后端。使用本地 Auth 登录，允许开发站来源并确保 Cookie 同源可用。后端需先在隔离栈应用 `20261227114459_notes.sql`。API 仓库的 `test/integration/notes.mjs` 使用真实 Supabase 注册测试账号并启动 Nest HTTP 服务，覆盖成员邀请、权限撤销、图片与版本隔离、并发保存和目录约束。
+启动本地 Nest 服务后运行 `npm run dev`。开发代理默认指向 http://127.0.0.1:3100 ，可通过 `NOTES_API` 指定其他本地后端。使用本地 Auth 登录，允许开发站来源并确保 Cookie 同源可用。后端需先在隔离栈应用 `20261227115818_notes.sql`。API 仓库的 `test/integration/notes.mjs` 使用真实 Supabase 注册测试账号并启动 Nest HTTP 服务，覆盖成员邀请、权限撤销、图片与版本隔离、并发保存和目录约束。
 
 ## 功能与数据边界
 
