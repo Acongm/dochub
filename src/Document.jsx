@@ -28,7 +28,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import { autosave } from './autosave'
+import { autosave, draftKey } from './autosave'
 import { descendants } from './notes'
 import { editorExtensions, download } from './editor'
 
@@ -123,7 +123,7 @@ const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, 
     const queue = autosave({
       client,
       document: original,
-      key: 'notes:draft:' + home.userId + ':' + space.id + ':' + original.id,
+      key: draftKey(home.userId, space.id, original.id),
       storage: {
         getItem: (key) => sessionStorage.getItem(key),
         setItem: (key, value) => sessionStorage.setItem(key, value),

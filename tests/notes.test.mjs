@@ -116,3 +116,33 @@ test('stale content requires a deliberate merge, never an automatic overwrite', 
   assert.equal(calls[1].title, '合并稿')
   assert.equal(map.size, 0)
 })
+
+test('editing a recovered draft retains its original base even if the server advanced while offline', async (t) => {
+  const first = harness(() => assert.fail('unexpected write'))
+  first.queue.stage({ ...document, title: '离线修改' })
+  first.queue.dispose()
+  let expected
+  const next = autosave({
+    document: { ...document, revision: 'r2' },
+    key: 'draft',
+    delay: 30000,
+    storage: {
+      getItem: (k) => first.map.get(k),
+      setItem: (k, v) => first.map.set(k, v),
+      removeItem: (k) => first.map.delete(k),
+    },
+    client: {
+      save: async (space, id, input) => {
+        expected = input.expected
+        return { revision: 'r2', conflict: true }
+      },
+    },
+    update: () => {},
+    committed: () => assert.fail('conflicting version must be preserved'),
+  })
+  t.after(() => next.dispose())
+  assert.equal(next.recover().title, '离线修改')
+  next.stage({ ...document, title: '恢复后继续编辑' })
+  await next.flush()
+  assert.equal(expected, 'r1')
+})

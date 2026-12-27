@@ -39,6 +39,10 @@ test('real notes container uses host history and clears the previous account on 
     note = crypto.randomUUID(),
     rev = crypto.randomUUID()
   let identity = '帐号甲'
+  let role = 'editor'
+  let connected = true
+  const writes = []
+  const personal = crypto.randomUUID()
   const row = {
     id: note,
     space_id: space,
@@ -51,14 +55,22 @@ test('real notes container uses host history and clears the previous account on 
   window.fetch = async (url, init) => {
     assert.equal(init.cache, 'no-store')
     assert.ok(url.startsWith('/api/notes/'))
+    if (!connected) throw new TypeError('offline')
     if (!identity) return Response.json({}, { status: 401 })
     if (url.endsWith('/home'))
       return Response.json({
         userId: identity,
-        spaces: [{ id: space, owner_id: identity, name: '我的笔记', kind: 'personal' }],
-        members: [],
+        spaces: [
+          ...(role ? [{ id: space, owner_id: 'owner', name: '我的笔记', kind: 'team' }] : []),
+          { id: personal, owner_id: identity, name: '个人', kind: 'personal' },
+        ],
+        members: role ? [{ space_id: space, user_id: identity, role }] : [],
       })
     if (url.endsWith('/preference')) return Response.json({ note_id: note })
+    if (init.method === 'PUT' && url.endsWith('/' + note)) {
+      writes.push([identity, JSON.parse(init.body).title])
+      return Response.json({ revision: crypto.randomUUID(), conflict: false })
+    }
     if (url.endsWith('/' + note))
       return Response.json({
         ...row,
@@ -79,7 +91,7 @@ test('real notes container uses host history and clears the previous account on 
   await window.notes.init({})
   const remote = (await window.notes.get('./Module'))()
   const mount = document.getElementById('app')
-  let snapshot = { active: true, localPath: '/', project: 'notes', theme: 'system' }
+  let snapshot = { active: true, localPath: '/s/' + space, project: 'notes', theme: 'system' }
   let header
   const listeners = new Set()
   const change = (patch) => {
@@ -115,6 +127,50 @@ test('real notes container uses host history and clears the previous account on 
     change({ active: true })
     await until(() => header?.search)
     assert.equal(mount.querySelector('.tiptap'), editor)
+    change({ active: false })
+    await until(() => !header)
+    change({ active: true })
+    await until(() => header?.search)
+    const title = () => mount.querySelector('.dh-title')
+    const editTitle = (value) => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(title(), value)
+      title().dispatchEvent(new window.Event('input', { bubbles: true }))
+    }
+    // A same-tab refresh while offline cannot expose any content until the next verified session.
+    const key = 'notes:draft:' + identity + ':' + space + ':' + note
+    connected = false
+    editTitle('断网编辑')
+    await until(() => window.sessionStorage.getItem(key))
+    remote.unmount(mount)
+    remote.mount(mount, { bridge })
+    await until(() => mount.querySelector('[role=alert]'))
+    assert.ok(!title())
+    assert.ok(window.sessionStorage.getItem(key))
+    connected = true
+    window.dispatchEvent(new window.Event('online'))
+    await until(() => title()?.value === '断网编辑')
+    await until(() => !window.sessionStorage.getItem(key))
+    assert.deepEqual(writes, [['帐号甲', '断网编辑']])
+    // The shared login changes before the queued write. The second editor must never send it.
+    editTitle('仅甲的未同步草稿')
+    await until(() => window.sessionStorage.getItem(key))
+    identity = '帐号乙'
+    window.dispatchEvent(new window.Event('online'))
+    await until(() => title()?.value === row.title && !window.sessionStorage.getItem(key))
+    assert.equal(writes.length, 1)
+    // Verify loss of edit access clears local text, history and the queued write.
+    const editorKey = 'notes:draft:' + identity + ':' + space + ':' + note
+    editTitle('仅乙可见的修改')
+    await until(() => window.sessionStorage.getItem(editorKey))
+    role = 'viewer'
+    window.dispatchEvent(new window.Event('focus'))
+    await until(() => title()?.readOnly && title()?.value === row.title)
+    assert.equal(window.sessionStorage.getItem(editorKey), null)
+    assert.equal(writes.length, 1)
+    role = null
+    window.dispatchEvent(new window.Event('focus'))
+    await until(() => mount.textContent.includes('无法访问该空间'))
+    assert.ok(!mount.textContent.includes('私有内容'))
     change({ active: false })
     await until(() => !header)
     identity = null

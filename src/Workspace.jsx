@@ -17,10 +17,18 @@ import {
   PanelLeft,
 } from 'lucide-react'
 import { notesClient } from './client'
+import { pruneDrafts } from './autosave'
 import { blank, writeInput, notePath, ordered, parsePath } from './notes'
 import { Document } from './Document'
 import './style.css'
 
+const clearInaccessible = (home) => {
+  try {
+    pruneDrafts(window.sessionStorage, home)
+  } catch {
+    /* Private browsing can deny access to session storage entirely. */
+  }
+}
 export const login = () =>
   'https://auth.acongm.com/login?return_to=' + encodeURIComponent(location.origin + location.pathname)
 export const Workspace = ({ path, active, bridge, onAccount }) => {
@@ -34,16 +42,26 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
   const route = parsePath(path)
   const space =
     home?.spaces.find((s) => s.id === route.spaceId) ?? home?.spaces.find((s) => s.kind === 'personal')
-  const client = useMemo(
+  const invalidate = () => {
+    setVerified(false)
+    setRefresh((n) => n + 1)
+  }
+  const session = useMemo(
     () =>
-      notesClient(bridge.apiBase, (status) => {
-        setHome(null)
-        onAccount?.(null)
-        setVerified(false)
-        if (status === 403) setError('当前账号没有访问权限')
-      }),
+      notesClient(
+        bridge.apiBase,
+        (status) => {
+          if (status === 401) clearInaccessible(null)
+          setHome(null)
+          onAccount?.(null)
+          setVerified(false)
+          if (status === 403) setError('当前账号没有访问权限')
+        },
+        invalidate,
+      ),
     [bridge, onAccount],
   )
+  const client = useMemo(() => (home?.userId ? session.forUser(home.userId) : null), [session, home?.userId])
   useLayoutEffect(() => {
     if (!active) setVerified(false)
   }, [active])
@@ -54,10 +72,11 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
       task?.abort()
       task = new AbortController()
       const { signal } = task
-      client
+      session
         .home(signal)
         .then((data) => {
           if (signal.aborted) return
+          clearInaccessible(data)
           setHome(data)
           onAccount?.(data)
           setError('')
@@ -75,18 +94,27 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
         })
     }
     reload()
-    const timer = setInterval(reload, 60000)
-    window.addEventListener('focus', reload)
-    window.addEventListener('online', reload)
-    window.addEventListener('pageshow', reload)
+    const resume = () => {
+      setVerified(false)
+      if (document.visibilityState !== 'hidden') reload()
+      else task?.abort()
+    }
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') reload()
+    }, 60000)
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('focus', resume)
+    window.addEventListener('online', resume)
+    window.addEventListener('pageshow', resume)
     return () => {
       clearInterval(timer)
       task?.abort()
-      window.removeEventListener('focus', reload)
-      window.removeEventListener('online', reload)
-      window.removeEventListener('pageshow', reload)
+      window.removeEventListener('focus', resume)
+      window.removeEventListener('online', resume)
+      window.removeEventListener('pageshow', resume)
+      document.removeEventListener('visibilitychange', resume)
     }
-  }, [active, client, refresh, onAccount])
+  }, [active, session, refresh, onAccount])
   useLayoutEffect(() => {
     if (!active) return
     if (!home || !verified) return bridge.setHeader({ detail: '笔记' })
@@ -127,7 +155,7 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
     members(false)
   }, [path, home?.userId])
   const reload = () => setRefresh((n) => n + 1)
-  if (!home || !space)
+  if (!home || !space || (!verified && error))
     return (
       <div className="dh dh-start">
         <BookOpen size={32} strokeWidth={1.6} />
@@ -170,7 +198,9 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
           <button onClick={() => bridge.open('/')}>返回个人空间</button>
         </div>
       )}
-      {showMembers && <Members {...{ space, client, home, reload, bridge }} close={() => members(false)} />}
+      {allowed && verified && active && showMembers && (
+        <Members {...{ space, client, home, reload, bridge }} close={() => members(false)} />
+      )}
     </div>
   )
 }
@@ -397,7 +427,7 @@ const Library = ({ client, space, home, noteId, bridge, showMembers, search, dra
         {!!invitations.length && <button onClick={showMembers}>{invitations.length} 个待处理邀请</button>}
         {noteId ? (
           <Document
-            key={noteId}
+            key={noteId + ':' + role}
             {...{ noteId, current, space, client, rows, editable, add, saveMeta, open, home, ready }}
           />
         ) : (

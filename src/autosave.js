@@ -1,5 +1,24 @@
 import { writeInput } from './notes.js'
 
+export const draftKey = (userId, spaceId, noteId) => ['notes', 'draft', userId, spaceId, noteId].join(':')
+// A failed network check is not a revocation. Only prune after a definitive sign-out,
+// change of principal, or successful membership check that revoked edit access.
+export const pruneDrafts = (storage, home) => {
+  if (!storage) return
+  const allowed = new Set(
+    home?.spaces.filter((space) => space.owner_id === home.userId).map((space) => space.id),
+  )
+  for (const member of home?.members || []) {
+    if (member.user_id === home.userId && member.role === 'editor') allowed.add(member.space_id)
+  }
+  for (let i = storage.length - 1; i >= 0; i--) {
+    const key = storage.key(i)
+    if (!key?.startsWith('notes:draft:')) continue
+    const [, , userId, spaceId] = key.split(':')
+    if (!home || home.userId !== userId || !allowed.has(spaceId)) storage.removeItem(key)
+  }
+}
+
 // A retry reuses its request ID. A newer local edit can only advance from the acknowledged head.
 export const autosave = ({ document, client, storage, key, update, committed, delay = 700 }) => {
   let waiting
@@ -78,6 +97,7 @@ export const autosave = ({ document, client, storage, key, update, committed, de
       if (!cached) return
       const latest = cached.waiting || cached.sending
       if (!latest?.requestId || !latest.body) return
+      revision = latest.expected ?? revision
       sending = cached.sending
       waiting = cached.waiting
       publish('dirty')
@@ -107,7 +127,12 @@ export const autosave = ({ document, client, storage, key, update, committed, de
     // Commence a queued write before leaving the route. Keep its recovery record until
     // a remount acknowledges the request, without committing into a different editor.
     detach() {
-      if (waiting && !sending && !running && !conflict) void flush()
+      try {
+        // If the session changed, the enclosing workspace already invalidated this draft.
+        if (waiting && !sending && !running && !conflict && storage.getItem(key)) void flush()
+      } catch {
+        savedLocally = false
+      }
       alive = false
       clearTimeout(timer)
     },
