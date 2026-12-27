@@ -1,0 +1,428 @@
+/* Keep the remote within its mount. The host owns its theme, header and scroll container. */
+.dh {
+  --rail: 272px;
+  --height: calc(100dvh - var(--ac-header-height, 56px));
+  --tint: color-mix(in srgb, var(--primary) 9%, var(--card));
+  min-height: var(--height);
+  color: var(--foreground);
+  font: 14px/1.55 var(--acongm-font-sans);
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.dh *,
+.dh *::before,
+.dh *::after {
+  box-sizing: border-box;
+}
+.dh button,
+.dh input:not([hidden]),
+.dh select,
+.dh-primary {
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 7px;
+  min-height: 34px;
+  padding: 5px 9px;
+  min-width: 0;
+}
+.dh button,
+.dh-primary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border-color: transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+.dh button:hover,
+.dh .dh-row:hover {
+  background: var(--muted);
+}
+.dh button[aria-pressed='true'],
+.dh .dh-row[data-current='true'] {
+  color: var(--primary);
+  background: var(--tint);
+}
+.dh [aria-pressed='true'] .lucide-star {
+  fill: currentColor;
+}
+.dh .dh-primary,
+.dh .dh-primary:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 8px 16px;
+}
+.dh :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.dh button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+.dh svg {
+  flex-shrink: 0;
+}
+.dh button svg,
+.dh-search svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+.dh-work {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  min-height: var(--height);
+  align-items: start;
+}
+.dh-sidebar {
+  position: sticky;
+  top: 0;
+  max-height: var(--height);
+  min-height: var(--height);
+  overflow-y: auto;
+  padding: 18px 14px;
+  border-right: 1px solid var(--border);
+  background: var(--background);
+}
+#root > .ac-platform + .dh .dh-sidebar {
+  top: var(--ac-header-height);
+}
+.dh-start:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: min(72dvh, 580px);
+  padding: 24px;
+}
+.dh .dh-start > svg,
+.dh-start.dh > svg {
+  color: var(--primary);
+}
+.dh h1,
+.dh h2,
+.dh h3 {
+  font-weight: 620;
+  line-height: 1.35;
+}
+.dh .dh-start h1,
+.dh-start.dh h1 {
+  margin: 3px 0;
+  font-size: 24px;
+}
+.dh-line,
+.dh-row,
+.dh-toolbar,
+.dh-actions,
+.dh-search {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.dh-line > :first-child {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+.dh-sidebar .dh-line > strong {
+  font-size: 15px;
+  padding-left: 8px;
+}
+.dh .dh-line h2 {
+  font-size: 18px;
+  margin: 4px 0;
+}
+.dh-line button {
+  flex-shrink: 0;
+}
+.dh .dh-search {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 10px 0 15px;
+  padding: 0 10px;
+  color: var(--muted-foreground);
+}
+.dh .dh-search input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  padding-inline: 3px;
+}
+.dh .dh-nav,
+.dh .dh-tree-note {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+.dh .dh-nav {
+  gap: 11px;
+  margin-block: 1px;
+  min-height: 36px;
+}
+.dh .dh-divider {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin: 14px 0 6px;
+  padding: 13px 0 0 8px;
+  border-top: 1px solid var(--border);
+}
+.dh .dh-row {
+  gap: 0;
+  border-radius: 7px;
+  min-width: 0;
+}
+.dh .dh-row button {
+  padding-inline: 6px;
+  min-width: 28px;
+}
+.dh .dh-row button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.dh-row button[aria-pressed='false'] {
+  opacity: 0;
+}
+.dh-row:hover button,
+.dh-row:focus-within button {
+  opacity: 1;
+}
+.dh-row span,
+.dh .dh-actions button:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dh .dh-recent {
+  width: min(100%, 400px);
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+}
+.dh-recent small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+.dh-muted {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin: 6px 8px;
+}
+.dh-error {
+  background: color-mix(in srgb, var(--destructive) 7%, var(--card));
+  color: var(--destructive);
+  padding: 8px 12px;
+}
+.dh .dh-mobile {
+  display: none;
+}
+.dh-main {
+  min-width: 0;
+  padding: 16px clamp(18px, 4vw, 80px) 64px;
+}
+.dh-document {
+  max-width: 850px;
+  margin: 0 auto;
+}
+.dh-actions {
+  flex-wrap: wrap;
+  color: var(--muted-foreground);
+  margin: 0 0 18px;
+  min-height: 36px;
+  gap: 2px;
+}
+.dh-actions span {
+  margin-right: auto;
+}
+.dh .dh-actions button {
+  font-size: 13px;
+  padding: 4px 7px;
+}
+.dh .dh-title:not([hidden]) {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0 0 10px;
+  font-weight: 650;
+  font-size: clamp(24px, 2.4vw, 32px);
+  border-radius: 0;
+}
+.dh .dh-title:focus-visible {
+  outline: 0;
+  box-shadow: 0 1px var(--ring);
+}
+.dh-toolbar {
+  gap: 1px;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--border);
+  padding: 6px 0;
+  color: var(--muted-foreground);
+}
+.dh .dh-toolbar button {
+  min-width: 33px;
+  padding: 4px;
+}
+.dh .dh-toolbar button:hover {
+  color: var(--foreground);
+}
+.dh .tiptap {
+  font-size: 16px;
+  line-height: 1.8;
+  min-height: 50dvh;
+  padding: 13px 0;
+  outline: none;
+}
+.dh .tiptap :is(h1, h2, h3) {
+  margin-block: 1em 0.45em;
+}
+.dh .tiptap p {
+  margin: 0.6em 0;
+}
+.dh .tiptap :is(ul, ol) {
+  padding-left: 1.6em;
+}
+.dh .tiptap ul {
+  list-style: disc;
+}
+.dh .tiptap ol {
+  list-style: decimal;
+}
+.dh .tiptap blockquote {
+  border-inline-start: 3px solid var(--primary);
+  margin: 1em 0;
+  padding: 0 1em;
+  color: var(--muted-foreground);
+}
+.dh .tiptap code,
+.dh pre {
+  font: 0.9em/1.6 var(--acongm-font-mono);
+  background: var(--muted);
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+.dh pre {
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.dh .tiptap img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.dh .tiptap .tableWrapper {
+  overflow-x: auto;
+}
+.dh .tiptap table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.dh .tiptap :is(th, td) {
+  border: 1px solid var(--input);
+  padding: 5px 9px;
+  min-width: 64px;
+  position: relative;
+}
+.dh .tiptap th {
+  background: var(--muted);
+}
+.dh .tiptap .selectedCell {
+  background: var(--accent);
+}
+.dh .dh-modal {
+  width: min(490px, 94vw);
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 22px;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.dh-modal::backdrop {
+  background: rgb(12 16 22 / 0.32);
+}
+.dh .dh-modal fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.dh-modal .dh-line {
+  margin-block: 8px;
+}
+.dh .dh-history {
+  width: min(800px, 94vw);
+}
+.dh-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.dh-compare {
+  background: var(--tint);
+  padding: 14px;
+  border-radius: var(--radius);
+}
+@media (max-width: 760px) {
+  .dh-work {
+    display: block;
+  }
+  .dh .dh-mobile {
+    display: inline-flex;
+  }
+  .dh-sidebar {
+    display: none;
+    position: static;
+    border: 0;
+    max-height: none;
+  }
+  .dh-work[data-drawer='true'] .dh-sidebar {
+    display: block;
+  }
+  .dh-work[data-drawer='true'] .dh-main {
+    display: none;
+  }
+  .dh-row button[aria-pressed='false'] {
+    opacity: 1;
+  }
+  .dh-actions {
+    margin-block: 6px 14px;
+    gap: 0;
+  }
+  .dh .dh-actions button {
+    padding-inline: 5px;
+  }
+  .dh-actions .dh-muted {
+    margin-inline: 2px auto;
+  }
+  .dh-main {
+    padding: 10px 14px 40px;
+  }
+  .dh .dh-toolbar button {
+    min-height: 38px;
+    min-width: 38px;
+  }
+  .dh .dh-modal {
+    padding: 14px;
+  }
+  .dh .dh-modal form {
+    flex-wrap: wrap;
+  }
+  .dh .dh-modal form input {
+    min-width: 130px;
+  }
+  .dh-columns {
+    display: block;
+  }
+}

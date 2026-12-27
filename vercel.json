@@ -1,0 +1,31 @@
+{
+  "framework": null,
+  "regions": ["hkg1"],
+  "installCommand": "npm ci",
+  "buildCommand": "npm run verify",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/notes/:path*", "destination": "https://api.acongm.com/api/notes/:path*" },
+    { "source": "/s/:path*", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-src 'none'; frame-ancestors 'none'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+        }
+      ]
+    },
+    { "source": "/mf/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
+    {
+      "source": "/mf/:file(mf-manifest.json|remote.js)",
+      "headers": [{ "key": "Cache-Control", "value": "public,max-age=0,must-revalidate" }]
+    },
+    { "source": "/api/notes/:path*", "headers": [{ "key": "Cache-Control", "value": "private, no-store" }] }
+  ]
+}
