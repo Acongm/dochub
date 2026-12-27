@@ -12,6 +12,7 @@ const urls = {
   docs: 'https://acongm.com/doc/core',
   chat: 'https://acongm.com/chat',
   edu: 'https://edu.acongm.com/',
+  life: 'https://acongm.com/life',
   notes: 'https://acongm.com/notes',
 }
 const Standalone = () => {

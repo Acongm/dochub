@@ -14,8 +14,8 @@
     "typecheck": "tsc --strict --skipLibCheck --noEmit --moduleResolution Bundler --module ESNext --target es2022 src/client.ts"
   },
   "dependencies": {
-    "@acongm-peng/agent-session-sdk": "file:vendor/acongm-peng-agent-session-sdk-0.6.0.tgz",
-    "@acongm-peng/platform-header": "file:vendor/acongm-peng-platform-header-0.9.0.tgz",
+    "@acongm-peng/agent-session-sdk": "file:vendor/acongm-peng-agent-session-sdk-0.7.0.tgz",
+    "@acongm-peng/platform-header": "file:vendor/acongm-peng-platform-header-0.10.0.tgz",
     "@acongm-peng/ui-theme": "0.3.0",
     "@tiptap/extension-image": "3.35.3",
     "@tiptap/extension-table": "3.35.3",
