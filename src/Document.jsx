@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Select } from '@acongm-peng/base-ui'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import {
   Archive,
@@ -90,6 +91,7 @@ const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, 
   const [history, showHistory] = useState(false)
   const [head, setHead] = useState(null)
   const [move, moving] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const save = useRef()
   const image = useRef()
@@ -263,7 +265,7 @@ const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, 
               <Plus />
               子笔记
             </button>
-            <button title="移动" onClick={() => moving((n) => !n)}>
+            <button title="移动" aria-expanded={move} onClick={() => moving((n) => !n)}>
               <FolderOpen />
               移动
             </button>
@@ -312,23 +314,20 @@ const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, 
         )}
       </div>
       {move && canEdit && (
-        <select
-          aria-label="目标目录"
-          value={note.parent_id || ''}
-          onChange={(e) => {
-            change({ parent_id: e.target.value || null })
+        <Select
+          label="目标目录"
+          value={note.parent_id ?? ''}
+          items={[
+            { value: '', label: '根目录' },
+            ...rows
+              .filter((item) => item.state === 'open' && !exclude.has(item.id))
+              .map((item) => ({ value: item.id, label: item.title })),
+          ]}
+          onValueChange={(parentId) => {
+            change({ parent_id: parentId || null })
             moving(false)
           }}
-        >
-          <option value="">根目录</option>
-          {rows
-            .filter((item) => item.state === 'open' && !exclude.has(item.id))
-            .map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-        </select>
+        />
       )}
       {(error || sync.message) && (
         <div className="dh-error" role="alert">
@@ -361,8 +360,18 @@ const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, 
           if (!note.title.trim()) change({ title: '未命名笔记' })
         }}
       />
+      {!isFolder && canEdit && (
+        <button
+          className="ac-base-collapse-trigger dh-tools-toggle"
+          aria-controls={'dh-tools-' + note.id}
+          aria-expanded={toolsOpen}
+          onClick={() => setToolsOpen((value) => !value)}
+        >
+          编辑工具
+        </button>
+      )}
       {!isFolder && (
-        <div className="dh-toolbar" role="toolbar" aria-label="编辑工具">
+        <div id={'dh-tools-' + note.id} className="dh-toolbar" role="toolbar" aria-label="编辑工具">
           {canEdit && (
             <>
               {tools.map(([title, Icon, command, options]) => (

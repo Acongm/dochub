@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { BaseUIProvider, Select } from '@acongm-peng/base-ui'
+import '@acongm-peng/base-ui/style.css'
 import {
   BookOpen,
   ChevronRight,
@@ -38,6 +40,7 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
   const [refresh, setRefresh] = useState(0)
   const [showMembers, members] = useState(false)
   const [drawer, openDrawer] = useState(false)
+  const [portal, setPortal] = useState(null)
   const search = useRef(null)
   const route = parsePath(path)
   const space =
@@ -178,7 +181,7 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
     )
   const allowed = !route.spaceId || route.spaceId === space.id
   return (
-    <div className="dh" hidden={!verified || !active} key={home.userId}>
+    <div className="dh" hidden={!verified || !active} key={home.userId} ref={setPortal}>
       {error && (
         <div className="dh-error" role="alert">
           {error}
@@ -186,12 +189,14 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
         </div>
       )}
       {allowed ? (
-        <Library
-          key={space.id}
-          {...{ client, space, home, bridge, search, drawer, openDrawer }}
-          noteId={route.noteId}
-          showMembers={() => members(true)}
-        />
+        <BaseUIProvider portalContainer={portal}>
+          <Library
+            key={space.id}
+            {...{ client, space, home, bridge, search, drawer, openDrawer }}
+            noteId={route.noteId}
+            showMembers={() => members(true)}
+          />
+        </BaseUIProvider>
       ) : (
         <div className="dh-start">
           <span>无法访问该空间</span>
@@ -461,6 +466,11 @@ const Library = ({ client, space, home, noteId, bridge, showMembers, search, dra
   )
 }
 
+const permissions = [
+  { value: 'viewer', label: '阅读' },
+  { value: 'editor', label: '编辑' },
+]
+
 const Members = ({ space, home, client, bridge, reload, close }) => {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -547,10 +557,7 @@ const Members = ({ space, home, client, bridge, reload, close }) => {
               }}
             >
               <input type="email" name="mail" placeholder="成员邮箱" required />
-              <select name="access" aria-label="成员权限">
-                <option value="viewer">阅读</option>
-                <option value="editor">编辑</option>
-              </select>
+              <Select name="access" label="成员权限" items={permissions} defaultValue="viewer" disabled={busy} />
               <button>邀请</button>
             </form>
             {home.members
@@ -561,14 +568,13 @@ const Members = ({ space, home, client, bridge, reload, close }) => {
                     {m.email}
                     {!m.user_id ? ' · 待接受' : ''}
                   </span>
-                  <select
+                  <Select
+                    label="调整权限"
+                    items={permissions}
                     value={m.role}
-                    aria-label="调整权限"
-                    onChange={(e) => run(() => client.grant(m.id, e.target.value))}
-                  >
-                    <option value="viewer">阅读</option>
-                    <option value="editor">编辑</option>
-                  </select>
+                    disabled={busy}
+                    onValueChange={(role) => run(() => client.grant(m.id, role))}
+                  />
                   <button onClick={() => run(() => client.remove(m.id))}>移除</button>
                 </div>
               ))}

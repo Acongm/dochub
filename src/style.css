@@ -14,9 +14,8 @@
 .dh *::after {
   box-sizing: border-box;
 }
-.dh button,
+.dh button:not(:where(.ac-base-select, .ac-base-collapse-trigger)),
 .dh input:not([hidden]),
-.dh select,
 .dh-primary {
   color: inherit;
   font: inherit;
@@ -27,7 +26,7 @@
   padding: 5px 9px;
   min-width: 0;
 }
-.dh button,
+.dh button:not(:where(.ac-base-select, .ac-base-collapse-trigger)),
 .dh-primary {
   display: inline-flex;
   justify-content: center;
@@ -38,7 +37,7 @@
   cursor: pointer;
   text-decoration: none;
 }
-.dh button:hover,
+.dh button:not(:where(.ac-base-select)):hover,
 .dh .dh-row:hover {
   background: var(--muted);
 }
@@ -60,14 +59,14 @@
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-.dh button:disabled {
+.dh button:not(:where(.ac-base-select)):disabled {
   cursor: default;
   opacity: 0.46;
 }
 .dh svg {
   flex-shrink: 0;
 }
-.dh button svg,
+.dh button:not(:where(.ac-base-select)) svg,
 .dh-search svg {
   width: 17px;
   height: 17px;
@@ -220,7 +219,8 @@
   color: var(--destructive);
   padding: 8px 12px;
 }
-.dh .dh-mobile {
+.dh .dh-mobile,
+.dh .dh-tools-toggle {
   display: none;
 }
 .dh-main {
@@ -375,6 +375,10 @@
   border-radius: var(--radius);
 }
 @media (max-width: 760px) {
+  .dh {
+    --dh-left: max(10px, env(safe-area-inset-left));
+    --dh-right: max(10px, env(safe-area-inset-right));
+  }
   .dh-work {
     display: block;
   }
@@ -386,6 +390,7 @@
     position: static;
     border: 0;
     max-height: none;
+    padding: 6px var(--dh-right) max(16px, env(safe-area-inset-bottom)) var(--dh-left);
   }
   .dh-work[data-drawer='true'] .dh-sidebar {
     display: block;
@@ -397,21 +402,59 @@
     opacity: 1;
   }
   .dh-actions {
-    margin-block: 6px 14px;
-    gap: 0;
+    margin-block: 4px 8px;
+    gap: 2px;
   }
   .dh .dh-actions button {
     padding-inline: 5px;
+    min-height: 40px;
+  }
+  .dh .dh-actions button:first-child {
+    max-width: 42%;
   }
   .dh-actions .dh-muted {
     margin-inline: 2px auto;
   }
   .dh-main {
-    padding: 10px 14px 40px;
+    padding: 4px var(--dh-right) max(24px, env(safe-area-inset-bottom)) var(--dh-left);
+  }
+  .dh-start:not([hidden]) {
+    min-height: auto;
+    padding-block: 20px;
+    gap: 8px;
+  }
+  .dh .dh-start:not([hidden]) {
+    padding-inline: 0;
+  }
+  .dh-start.dh:not([hidden]) {
+    padding-inline: var(--dh-left) var(--dh-right);
+  }
+  .dh .dh-recent {
+    width: 100%;
+  }
+  .dh .dh-title:not([hidden]) {
+    padding-bottom: 4px;
+  }
+  .dh-toolbar {
+    border: 0;
+    padding-block: 2px;
+  }
+  .dh .dh-tools-toggle {
+    display: flex;
+    color: var(--muted-foreground);
+  }
+  .dh-tools-toggle[aria-expanded='false'] + .dh-toolbar {
+    display: none;
   }
   .dh .dh-toolbar button {
-    min-height: 38px;
-    min-width: 38px;
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .dh .tiptap {
+    padding-block: 6px;
+  }
+  .dh .tiptap > :first-child {
+    margin-block-start: 0;
   }
   .dh .dh-modal {
     padding: 14px;

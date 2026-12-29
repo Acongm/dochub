@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client'
 import '@acongm-peng/ui-theme/tokens.css'
 import { PlatformAccount, PlatformHeader, PlatformThemeSwitch } from '@acongm-peng/platform-header'
 import { readTheme, setTheme, applyTheme } from '@acongm-peng/platform-header/theme'
-import '@acongm-peng/platform-header/style.css'
 import { Workspace, login } from './Workspace'
+import '@acongm-peng/platform-header/style.css'
 import './standalone.css'
 
 const urls = {
