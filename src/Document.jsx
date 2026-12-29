@@ -28,7 +28,7 @@ import {
   Trash2,
   Undo2,
   X,
-} from 'lucide-react'
+} from '@acongm-peng/platform-header/icons'
 import { autosave, draftKey } from './autosave'
 import { descendants } from './notes'
 import { editorExtensions, download } from './editor'

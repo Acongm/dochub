@@ -46,9 +46,6 @@
   color: var(--primary);
   background: var(--tint);
 }
-.dh [aria-pressed='true'] .lucide-star {
-  fill: currentColor;
-}
 .dh .dh-primary,
 .dh .dh-primary:hover {
   background: var(--primary);

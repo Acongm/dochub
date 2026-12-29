@@ -11,13 +11,14 @@ import {
   FileText,
   Plus,
   Star,
+  StarFilled,
   Archive,
   Trash2,
   Users,
   X,
   Search,
   PanelLeft,
-} from 'lucide-react'
+} from '@acongm-peng/platform-header/icons'
 import { notesClient } from './client'
 import { pruneDrafts } from './autosave'
 import { blank, writeInput, notePath, ordered, parsePath } from './notes'
@@ -226,7 +227,7 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
       {!verified && !error && home !== null && <OpeningSpace />}
       {!verified && (error || home === null) && (
         <div className="dh-start">
-          <BookOpen size={32} strokeWidth={1.6} />
+          <BookOpen size={32} />
           <h1>在线笔记</h1>
           {error ? (
             <>
@@ -484,7 +485,7 @@ const Library = ({ client, space, home, noteId, bridge, showMembers, search, dra
               aria-label={row.favorite ? '取消收藏' : '收藏'}
               onClick={() => favorite(row)}
             >
-              <Star />
+              {row.favorite ? <StarFilled /> : <Star />}
             </button>
           </div>
         ))}
