@@ -33,6 +33,28 @@ const clearInaccessible = (home) => {
 }
 export const login = () =>
   'https://auth.acongm.com/login?return_to=' + encodeURIComponent(location.origin + location.pathname)
+
+// 核验期间只渲染固定形状，不用旧账号的标题、条数或成员信息生成占位。
+const OpeningSpace = () => (
+  <div className="dh-work dh-opening">
+    <div className="dh-sidebar" aria-hidden="true">
+      <div className="dh-placeholder" />
+      <div className="dh-placeholder" />
+      <div className="dh-placeholder" />
+    </div>
+    <div className="dh-main">
+      <div className="dh-document">
+        <div role="status" className="dh-line">
+          <BookOpen size={20} aria-hidden="true" />
+          正在打开空间…
+        </div>
+        <div className="dh-placeholder" aria-hidden="true" />
+        <div className="dh-placeholder" aria-hidden="true" />
+      </div>
+    </div>
+  </div>
+)
+
 export const Workspace = ({ path, active, bridge, onAccount }) => {
   const [home, setHome] = useState()
   const [error, setError] = useState('')
@@ -41,6 +63,7 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
   const [showMembers, members] = useState(false)
   const [drawer, openDrawer] = useState(false)
   const [portal, setPortal] = useState(null)
+  const position = useRef()
   const search = useRef(null)
   const route = parsePath(path)
   const space =
@@ -56,13 +79,12 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
         (status) => {
           if (status === 401) clearInaccessible(null)
           setHome(null)
-          onAccount?.(null)
           setVerified(false)
-          if (status === 403) setError('当前账号没有访问权限')
+          setError(status === 403 ? '当前账号没有访问权限' : '')
         },
         invalidate,
       ),
-    [bridge, onAccount],
+    [bridge],
   )
   const client = useMemo(() => (home?.userId ? session.forUser(home.userId) : null), [session, home?.userId])
   useLayoutEffect(() => {
@@ -71,9 +93,11 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
   useEffect(() => {
     if (!active) return
     let task
-    const reload = () => {
+    let checking = false
+    const reload = (verify) => {
       task?.abort()
       task = new AbortController()
+      checking = verify
       const { signal } = task
       session
         .home(signal)
@@ -81,43 +105,60 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
           if (signal.aborted) return
           clearInaccessible(data)
           setHome(data)
-          onAccount?.(data)
           setError('')
           setVerified(true)
         })
         .catch((e) => {
           if (signal.aborted) return
-          if (e.status === 401 || e.status === 403) {
-            setHome(null)
-            setError('')
-            return
-          }
+          if (e.status === 401 || e.status === 403) return
           // Keep an already opened, unsaved note mounted during a transient network failure.
           setError(e.message)
         })
+        .finally(() => {
+          if (!signal.aborted) checking = false
+        })
     }
-    reload()
-    const resume = () => {
+    reload(true)
+    const leave = () => {
+      checking = false
+    }
+    const resume = (event) => {
+      if (event.type === 'pageshow' && !event.persisted) return
+      if (document.visibilityState === 'hidden' || event.type === 'pagehide') {
+        task?.abort()
+        setVerified(false)
+        leave()
+        return
+      }
+      // 一次前台恢复的 visibilitychange、pageshow 和 focus 共用核验，离开前的请求不能复用。
       setVerified(false)
-      if (document.visibilityState !== 'hidden') reload()
-      else task?.abort()
+      setError('')
+      if (checking && event.type !== 'online') return
+      reload(true)
     }
     const timer = setInterval(() => {
-      if (document.visibilityState !== 'hidden') reload()
+      if (document.visibilityState !== 'hidden' && !checking) reload(false)
     }, 60000)
     document.addEventListener('visibilitychange', resume)
+    window.addEventListener('blur', leave)
+    window.addEventListener('pagehide', resume)
     window.addEventListener('focus', resume)
     window.addEventListener('online', resume)
     window.addEventListener('pageshow', resume)
     return () => {
       clearInterval(timer)
       task?.abort()
+      window.removeEventListener('blur', leave)
+      window.removeEventListener('pagehide', resume)
       window.removeEventListener('focus', resume)
       window.removeEventListener('online', resume)
       window.removeEventListener('pageshow', resume)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [active, session, refresh, onAccount])
+  }, [active, session, refresh])
+  useLayoutEffect(() => {
+    onAccount?.(verified ? home : null)
+  }, [home, verified, onAccount])
   useLayoutEffect(() => {
     if (!active) return
     if (!home || !verified) return bridge.setHeader({ detail: '笔记' })
@@ -157,54 +198,78 @@ export const Workspace = ({ path, active, bridge, onAccount }) => {
     openDrawer(false)
     members(false)
   }, [path, home?.userId])
-  const reload = () => setRefresh((n) => n + 1)
-  if (!home || !space || (!verified && error))
-    return (
-      <div className="dh dh-start">
-        <BookOpen size={32} strokeWidth={1.6} />
-        <h1>在线笔记</h1>
-        {error ? (
-          <>
-            <p role="alert">{error}</p>
-            <button type="button" onClick={reload}>
-              重试
-            </button>
-          </>
-        ) : home === null ? (
-          <a className="dh-primary" href={login()}>
-            登录后使用笔记
-          </a>
-        ) : (
-          <div role="status">正在打开空间…</div>
-        )}
-      </div>
-    )
-  const allowed = !route.spaceId || route.spaceId === space.id
+  const reload = () => {
+    setError('')
+    if (home === null) setHome(undefined)
+    setRefresh((n) => n + 1)
+  }
+  const visible = active && verified
+  useLayoutEffect(() => {
+    // 隐藏长笔记会把容器高度缩回一屏。只向同一账号的同一篇笔记恢复阅读位置。
+    if (!visible || !portal) return
+    const slot = portal.closest('.remote-slot')
+    const viewport = slot ?? document.scrollingElement
+    if (!viewport) return
+    const target = slot ?? window
+    if (position.current?.path === path && position.current?.userId === home.userId) {
+      viewport.scrollTop = position.current.top
+    } else position.current = undefined
+    const remember = () => {
+      if (!slot?.hidden) position.current = { path, userId: home.userId, top: viewport.scrollTop }
+    }
+    target.addEventListener('scroll', remember, { passive: true })
+    return () => target.removeEventListener('scroll', remember)
+  }, [visible, portal, home?.userId, path])
+  const allowed = !route.spaceId || route.spaceId === space?.id
   return (
-    <div className="dh" hidden={!verified || !active} key={home.userId} ref={setPortal}>
-      {error && (
-        <div className="dh-error" role="alert">
-          {error}
-          <button onClick={reload}>重试</button>
-        </div>
-      )}
-      {allowed ? (
-        <BaseUIProvider portalContainer={portal}>
-          <Library
-            key={space.id}
-            {...{ client, space, home, bridge, search, drawer, openDrawer }}
-            noteId={route.noteId}
-            showMembers={() => members(true)}
-          />
-        </BaseUIProvider>
-      ) : (
+    <div className="dh" hidden={!active}>
+      {!verified && !error && home !== null && <OpeningSpace />}
+      {!verified && (error || home === null) && (
         <div className="dh-start">
-          <span>无法访问该空间</span>
-          <button onClick={() => bridge.open('/')}>返回个人空间</button>
+          <BookOpen size={32} strokeWidth={1.6} />
+          <h1>在线笔记</h1>
+          {error ? (
+            <>
+              <p role="alert">{error}</p>
+              <button type="button" onClick={reload}>
+                重试
+              </button>
+            </>
+          ) : (
+            <a className="dh-primary" href={login()}>
+              登录后使用笔记
+            </a>
+          )}
         </div>
       )}
-      {allowed && verified && active && showMembers && (
-        <Members {...{ space, client, home, reload, bridge }} close={() => members(false)} />
+      {home && space && (
+        <div key={home.userId} ref={setPortal} hidden={!visible}>
+          {visible && error && (
+            <div className="dh-error" role="alert">
+              {error}
+              <button onClick={reload}>重试</button>
+            </div>
+          )}
+          {allowed ? (
+            <BaseUIProvider portalContainer={portal}>
+              <Library
+                key={space.id}
+                {...{ client, space, home, bridge, search, drawer, openDrawer }}
+                active={visible}
+                noteId={route.noteId}
+                showMembers={() => members(true)}
+              />
+            </BaseUIProvider>
+          ) : (
+            <div className="dh-start">
+              <span>无法访问该空间</span>
+              <button onClick={() => bridge.open('/')}>返回个人空间</button>
+            </div>
+          )}
+          {allowed && visible && showMembers && (
+            <Members {...{ space, client, home, reload, bridge }} close={() => members(false)} />
+          )}
+        </div>
       )}
     </div>
   )
@@ -217,7 +282,7 @@ const tabs = [
   ['archive', '归档', Archive],
   ['trash', '回收站', Trash2],
 ]
-const Library = ({ client, space, home, noteId, bridge, showMembers, search, drawer, openDrawer }) => {
+const Library = ({ client, space, home, noteId, bridge, showMembers, search, drawer, openDrawer, active }) => {
   const [rows, setRows] = useState([])
   const [query, setQuery] = useState('')
   const [tab, select] = useState('open')
@@ -433,7 +498,7 @@ const Library = ({ client, space, home, noteId, bridge, showMembers, search, dra
         {noteId ? (
           <Document
             key={noteId + ':' + role}
-            {...{ noteId, current, space, client, rows, editable, add, saveMeta, open, home, ready }}
+            {...{ noteId, current, space, client, rows, editable, add, saveMeta, open, home, ready, active }}
           />
         ) : (
           <div className="dh-start">

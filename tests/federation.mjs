@@ -41,6 +41,8 @@ test('real notes container uses host history and clears the previous account on 
   let identity = '帐号甲'
   let role = 'editor'
   let connected = true
+  let homeReads = 0
+  let pendingHome = Promise.withResolvers()
   const writes = []
   const personal = crypto.randomUUID()
   const row = {
@@ -57,7 +59,9 @@ test('real notes container uses host history and clears the previous account on 
     assert.ok(url.startsWith('/api/notes/'))
     if (!connected) throw new TypeError('offline')
     if (!identity) return Response.json({}, { status: 401 })
-    if (url.endsWith('/home'))
+    if (url.endsWith('/home')) {
+      homeReads++
+      await pendingHome.promise
       return Response.json({
         userId: identity,
         spaces: [
@@ -66,6 +70,7 @@ test('real notes container uses host history and clears the previous account on 
         ],
         members: role ? [{ space_id: space, user_id: identity, role }] : [],
       })
+    }
     if (url.endsWith('/preference')) return Response.json({ note_id: note })
     if (init.method === 'PUT' && url.endsWith('/' + note)) {
       writes.push([identity, JSON.parse(init.body).title])
@@ -113,8 +118,20 @@ test('real notes container uses host history and clears the previous account on 
       }
     },
   }
+  const opening = () => mount.querySelector('.dh-opening [role=status]')
+  const assertOpening = () => {
+    assert.equal(opening().closest('[hidden], [aria-hidden=true]'), null)
+    assert.equal(opening().textContent, '正在打开空间…')
+    assert.ok(mount.querySelector('.dh-opening .dh-sidebar'))
+    assert.ok(mount.querySelector('.dh-opening .dh-main'))
+    assert.doesNotMatch(mount.querySelector('.dh-opening').textContent, /我的笔记|私有内容|帐号甲/)
+    assert.deepEqual(Object.keys(header), ['detail'])
+  }
   try {
     remote.mount(mount, { bridge })
+    await until(() => homeReads && opening())
+    assertOpening()
+    pendingHome.resolve()
     await until(() => mount.querySelector('.dh-tree-note'))
     assert.equal(header.selectors[0].items[0].label, '我的笔记')
     mount.querySelector('.dh-tree-note').click()
@@ -134,10 +151,21 @@ test('real notes container uses host history and clears the previous account on 
     assert.equal(target().textContent, '根目录')
     move.click()
     await until(() => !target())
+    pendingHome = Promise.withResolvers()
     change({ active: false })
     await until(() => !header)
     change({ active: true })
+    await until(() => homeReads === 2 && opening())
+    assertOpening()
+    assert.ok(editor.closest('[hidden]'))
+    assert.ok(mount.querySelector('.dh-tree-note').closest('[hidden]'))
+    document.dispatchEvent(new window.Event('visibilitychange'))
+    window.dispatchEvent(new window.Event('focus'))
+    pendingHome.resolve()
     await until(() => header?.search)
+    assert.equal(homeReads, 2)
+    assert.equal(opening(), null)
+    assert.equal(editor.closest('[hidden]'), null)
     assert.equal(mount.querySelector('.tiptap'), editor)
     assert.equal(tools.getAttribute('aria-expanded'), 'true')
     change({ active: false })
@@ -154,6 +182,21 @@ test('real notes container uses host history and clears the previous account on 
     connected = false
     editTitle('断网编辑')
     await until(() => window.sessionStorage.getItem(key))
+    window.dispatchEvent(new window.Event('focus'))
+    await until(() => mount.querySelector('[role=alert]'))
+    assert.ok(editor.closest('[hidden]'))
+    assert.equal(mount.querySelector('.tiptap'), editor)
+    connected = true
+    pendingHome = Promise.withResolvers()
+    mount.querySelector('.dh-start button').click()
+    await until(opening)
+    assertOpening()
+    pendingHome.resolve()
+    await until(() => header?.search)
+    assert.equal(mount.querySelector('.tiptap'), editor)
+    assert.equal(editor.closest('[hidden]'), null)
+    assert.equal(title().value, '断网编辑')
+    connected = false
     remote.unmount(mount)
     remote.mount(mount, { bridge })
     await until(() => mount.querySelector('[role=alert]'))

@@ -91,6 +91,39 @@
 #root > .ac-platform + .dh .dh-sidebar {
   top: var(--ac-header-height);
 }
+.dh-opening .dh-line {
+  min-height: 36px;
+  gap: 9px;
+  color: var(--muted-foreground);
+}
+.dh-opening .dh-line svg {
+  color: var(--primary);
+}
+.dh-placeholder {
+  height: 14px;
+  width: 60%;
+  margin: 14px 0;
+  border-radius: 5px;
+  background: var(--muted);
+}
+.dh-sidebar .dh-placeholder:nth-child(2) {
+  width: 100%;
+  height: 34px;
+}
+.dh-sidebar .dh-placeholder:last-child {
+  width: 75%;
+  box-shadow: 0 38px var(--muted), 0 76px var(--muted), 0 114px var(--muted);
+}
+.dh-document .dh-placeholder {
+  width: 45%;
+  height: 30px;
+}
+.dh-document .dh-placeholder:last-child {
+  width: 90%;
+  height: 12px;
+  margin-top: 32px;
+  box-shadow: 0 28px var(--muted), 0 56px var(--muted), 0 84px var(--muted);
+}
 .dh-start:not([hidden]) {
   display: flex;
   flex-direction: column;

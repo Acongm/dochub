@@ -83,7 +83,7 @@ const labels = {
   error: '保存失败',
   conflict: '版本冲突',
 }
-const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, home }) => {
+const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, home, active }) => {
   const [note, setNote] = useState(original)
   const draft = useRef(original)
   const [sync, setSync] = useState({ status: 'saved' })
@@ -431,7 +431,7 @@ const Editor = ({ client, space, original, rows, editable, add, saveMeta, open, 
       ) : (
         <EditorContent editor={editor} />
       )}
-      {history && (
+      {active && history && (
         <Versions
           client={client}
           note={note}
